@@ -1,3 +1,3 @@
 module github.com/spreadspace/tlsconfig
 
-go 1.20
+go 1.24
