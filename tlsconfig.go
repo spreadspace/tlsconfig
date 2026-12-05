@@ -388,8 +388,10 @@ func (t TLSConfig) ToGoTLSConfig() (*tls.Config, error) {
 	cfg.SessionTicketsDisabled = !t.SessionTickets
 	cfg.SessionTicketKey = [32]byte(t.SessionTicketKey)
 	cfg.InsecureSkipVerify = t.InsecureSkipVerify
-	for _, cert := range t.CACertificatesFile {
+	if len(t.CACertificatesFile) > 0 {
 		cfg.RootCAs = x509.NewCertPool()
+	}
+	for _, cert := range t.CACertificatesFile {
 		pemData, err := loadFile(cert)
 		if err != nil {
 			return nil, fmt.Errorf("failed to load ca-certificate: %v", err)
