@@ -390,6 +390,13 @@ func (t TLSConfig) ToGoTLSConfig() (*tls.Config, error) {
 
 	cfg.MinVersion = uint16(t.MinVersion)
 	cfg.MaxVersion = uint16(t.MaxVersion)
+	if t.MaxVersion != 0 && t.MaxVersion < tls.VersionTLS13 {
+		for _, cert := range cfg.Certificates {
+			if cert.Leaf != nil && cert.Leaf.PublicKeyAlgorithm == x509.MLDSA {
+				return nil, fmt.Errorf("ML-DSA certificates can only be used with TLSv1.3, but max-protocol-version is %s", t.MaxVersion)
+			}
+		}
+	}
 	for _, cs := range t.CipherSuites {
 		cfg.CipherSuites = append(cfg.CipherSuites, uint16(cs))
 	}
