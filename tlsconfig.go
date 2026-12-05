@@ -219,7 +219,7 @@ func (c TLSCurve) String() string {
 	case tls.X25519MLKEM768:
 		return "X25519MLKEM768"
 	}
-	return "unknown tls echd curve"
+	return "unknown tls ecdh curve"
 }
 
 func (c *TLSCurve) FromString(str string) (err error) {
@@ -354,10 +354,10 @@ type TLSConfig struct {
 
 func (t TLSConfig) ToGoTLSConfig() (*tls.Config, error) {
 	if t.CertFile != "" && t.CertData != "" {
-		return nil, fmt.Errorf("certifcate and certificate-data are mutual exclusive")
+		return nil, fmt.Errorf("certificate and certificate-data are mutually exclusive")
 	}
 	if t.KeyFile != "" && t.KeyData != "" {
-		return nil, fmt.Errorf("certifcate-key and certificate-key-data are mutual exclusive")
+		return nil, fmt.Errorf("certificate-key and certificate-key-data are mutually exclusive")
 	}
 
 	cfg := &tls.Config{}

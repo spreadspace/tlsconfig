@@ -1,6 +1,6 @@
 # tlsconfig
 
-[![GoDoc](https://godoc.org/github.com/spreadsapce/tlsconfig?status.svg)](https://godoc.org/github.com/spreadspace/tlsconfig)
+[![GoDoc](https://godoc.org/github.com/spreadspace/tlsconfig?status.svg)](https://godoc.org/github.com/spreadspace/tlsconfig)
 
 
 A simple go library to read TLS configurations from json and similar configuration formats.
