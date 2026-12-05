@@ -61,7 +61,19 @@ func TestTLSProtocolVersion(t *testing.T) {
 		checkRoundTrip(t, TLSProtocolVersion(tc.version))
 	}
 
-	for _, name := range []string{"", "TLSv1.0", "TLSv1.4", "TLS1.2", "SSLv2", "TLSv1.2 "} {
+	// the zero value means that the default of Go is used, it is represented by an empty string
+	var pv TLSProtocolVersion = tls.VersionTLS12
+	if err := pv.FromString(""); err != nil {
+		t.Errorf("FromString(\"\"): %v", err)
+	} else if pv != 0 {
+		t.Errorf("FromString(\"\") = %#04x, want 0", uint16(pv))
+	}
+	if s := TLSProtocolVersion(0).String(); s != "" {
+		t.Errorf("String() of 0 = %q, want \"\"", s)
+	}
+	checkRoundTrip(t, TLSProtocolVersion(0))
+
+	for _, name := range []string{"TLSv1.0", "TLSv1.4", "TLS1.2", "SSLv2", "TLSv1.2 ", " "} {
 		var pv TLSProtocolVersion
 		if err := pv.FromString(name); err == nil {
 			t.Errorf("FromString(%q) = %v, want error", name, pv)

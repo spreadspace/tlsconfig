@@ -13,8 +13,12 @@ import (
 
 type TLSProtocolVersion uint16
 
+// String returns the name of the protocol version. The zero value, which means that the
+// default of Go is used, is returned as an empty string.
 func (pv TLSProtocolVersion) String() string {
 	switch pv {
+	case 0:
+		return ""
 	case tls.VersionSSL30: //nolint:staticcheck // not supported by Go anymore, but still accepted in configuration files
 		return "SSLv3"
 	case tls.VersionTLS10:
@@ -29,8 +33,12 @@ func (pv TLSProtocolVersion) String() string {
 	return "unknown tls protocol"
 }
 
+// FromString parses the name of a protocol version. An empty string results in the zero
+// value, which means that the default of Go is used.
 func (pv *TLSProtocolVersion) FromString(str string) (err error) {
 	switch strings.ToUpper(str) {
+	case "":
+		*pv = 0
 	case "SSLV3":
 		*pv = tls.VersionSSL30 //nolint:staticcheck // not supported by Go anymore, but still accepted in configuration files
 	case "TLSV1":

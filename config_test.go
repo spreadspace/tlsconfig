@@ -221,6 +221,31 @@ func TestDecodeJSON(t *testing.T) {
 	}
 }
 
+func TestEncodeDecodeEmptyConfig(t *testing.T) {
+	// an empty configuration, as well as one only containing what the defaults of Go are
+	// used for, must survive encoding and decoding it again
+	for _, cfg := range []TLSConfig{{}, {MinVersion: tls.VersionTLS12}, {MaxVersion: tls.VersionTLS13}} {
+		output, err := json.Marshal(cfg)
+		if err != nil {
+			t.Errorf("json.Marshal(%+v): %v", cfg, err)
+			continue
+		}
+		var got TLSConfig
+		if err := json.Unmarshal(output, &got); err != nil {
+			t.Errorf("json.Unmarshal(%s): %v", output, err)
+			continue
+		}
+		if !reflect.DeepEqual(got, cfg) {
+			t.Errorf("configuration changed after encoding and decoding it again:\n got: %+v\nwant: %+v", got, cfg)
+		}
+	}
+
+	var cfg TLSConfig
+	if err := json.Unmarshal([]byte(`{"min-protocol-version": "", "max-protocol-version": ""}`), &cfg); err != nil {
+		t.Errorf("json.Unmarshal() of empty protocol versions: %v", err)
+	}
+}
+
 func TestDecodeJSONInvalidValues(t *testing.T) {
 	for _, input := range []string{
 		`{"min-protocol-version": "TLSv1.4"}`,
