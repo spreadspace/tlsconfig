@@ -53,7 +53,7 @@ func (pv *TLSProtocolVersion) FromString(str string) (err error) {
 	case "TLSV1.3":
 		*pv = tls.VersionTLS13
 	default:
-		return fmt.Errorf("invalid tls protocol version: '" + str + "'")
+		return fmt.Errorf("invalid tls protocol version: '%s'", str)
 	}
 	return
 }
@@ -188,7 +188,7 @@ func (cs *TLSCipherSuite) FromString(str string) (err error) {
 	case "TLS_CHACHA20_POLY1305_SHA256":
 		*cs = TLSCipherSuite(tls.TLS_CHACHA20_POLY1305_SHA256)
 	default:
-		return fmt.Errorf("invalid tls cipher suite: '" + str + "'")
+		return fmt.Errorf("invalid tls cipher suite: '%s'", str)
 	}
 	return
 }
@@ -241,7 +241,7 @@ func (c *TLSCurve) FromString(str string) (err error) {
 	case "X25519MLKEM768":
 		*c = TLSCurve(tls.X25519MLKEM768)
 	default:
-		return fmt.Errorf("invalid tls ecdh curve: '" + str + "'")
+		return fmt.Errorf("invalid tls ecdh curve: '%s'", str)
 	}
 	return
 }
@@ -317,7 +317,7 @@ func (t *TLSClientAuthType) FromString(str string) (err error) {
 	case "require-and-verify-client-cert":
 		*t = TLSClientAuthType(tls.RequireAndVerifyClientCert)
 	default:
-		return fmt.Errorf("invalid client-cert policy: '" + str + "'")
+		return fmt.Errorf("invalid client-cert policy: '%s'", str)
 	}
 	return
 }
