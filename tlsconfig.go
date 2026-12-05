@@ -5,20 +5,9 @@ import (
 	"crypto/x509"
 	"encoding/hex"
 	"fmt"
-	"io"
 	"os"
 	"strings"
 )
-
-func loadFile(filename string) ([]byte, error) {
-	f, err := os.Open(filename)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-
-	return io.ReadAll(f)
-}
 
 //********** ProtocolVersion
 
@@ -26,7 +15,7 @@ type TLSProtocolVersion uint16
 
 func (pv TLSProtocolVersion) String() string {
 	switch pv {
-	case tls.VersionSSL30:
+	case tls.VersionSSL30: //nolint:staticcheck // not supported by Go anymore, but still accepted in configuration files
 		return "SSLv3"
 	case tls.VersionTLS10:
 		return "TLSv1"
@@ -43,7 +32,7 @@ func (pv TLSProtocolVersion) String() string {
 func (pv *TLSProtocolVersion) FromString(str string) (err error) {
 	switch strings.ToUpper(str) {
 	case "SSLV3":
-		*pv = tls.VersionSSL30
+		*pv = tls.VersionSSL30 //nolint:staticcheck // not supported by Go anymore, but still accepted in configuration files
 	case "TLSV1":
 		*pv = tls.VersionTLS10
 	case "TLSV1.1":
@@ -130,7 +119,7 @@ func (cs TLSCipherSuite) String() string {
 }
 
 func (cs *TLSCipherSuite) FromString(str string) (err error) {
-	switch strings.Replace(strings.ToUpper(str), "-", "_", -1) {
+	switch strings.ReplaceAll(strings.ToUpper(str), "-", "_") {
 	// TLS 1.0 - 1.2 cipher suites.
 	case "RSA_WITH_RC4_128_SHA":
 		*cs = TLSCipherSuite(tls.TLS_RSA_WITH_RC4_128_SHA)
@@ -353,7 +342,7 @@ type TLSConfig struct {
 	MinVersion               TLSProtocolVersion  `json:"min-protocol-version" yaml:"min-protocol-version" toml:"min-protocol-version"`
 	MaxVersion               TLSProtocolVersion  `json:"max-protocol-version" yaml:"max-protocol-version" toml:"max-protocol-version"`
 	CipherSuites             []TLSCipherSuite    `json:"ciphers" yaml:"ciphers" toml:"ciphers"`
-	PreferServerCipherSuites bool                `json:"prefer-server-ciphers" yaml:"prefer-server-ciphers" toml:"prefer-server-ciphers"`
+	PreferServerCipherSuites bool                `json:"prefer-server-ciphers" yaml:"prefer-server-ciphers" toml:"prefer-server-ciphers"` // ignored by Go since go 1.18, kept so existing configuration files can still be read
 	CurvePreferences         []TLSCurve          `json:"ecdh-curves" yaml:"ecdh-curves" toml:"ecdh-curves"`
 	SessionTickets           bool                `json:"session-tickets" yaml:"session-tickets" toml:"session-tickets"`
 	SessionTicketKey         TLSSessionTicketKey `json:"session-ticket-key" yaml:"session-ticket-key" toml:"session-ticket-key"`
@@ -400,18 +389,20 @@ func (t TLSConfig) ToGoTLSConfig() (*tls.Config, error) {
 	for _, cs := range t.CipherSuites {
 		cfg.CipherSuites = append(cfg.CipherSuites, uint16(cs))
 	}
-	cfg.PreferServerCipherSuites = t.PreferServerCipherSuites
 	for _, cp := range t.CurvePreferences {
 		cfg.CurvePreferences = append(cfg.CurvePreferences, tls.CurveID(cp))
 	}
 	cfg.SessionTicketsDisabled = !t.SessionTickets
-	cfg.SessionTicketKey = [32]byte(t.SessionTicketKey)
+	if t.SessionTicketKey != (TLSSessionTicketKey{}) {
+		// without a key Go generates random keys and rotates them
+		cfg.SetSessionTicketKeys([][32]byte{[32]byte(t.SessionTicketKey)})
+	}
 	cfg.InsecureSkipVerify = t.InsecureSkipVerify
 	if len(t.CACertificatesFile) > 0 {
 		cfg.RootCAs = x509.NewCertPool()
 	}
 	for _, cert := range t.CACertificatesFile {
-		pemData, err := loadFile(cert)
+		pemData, err := os.ReadFile(cert)
 		if err != nil {
 			return nil, fmt.Errorf("failed to load ca-certificate: %v", err)
 		}
