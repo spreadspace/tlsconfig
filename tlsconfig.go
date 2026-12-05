@@ -347,9 +347,9 @@ type TLSConfig struct {
 	SessionTicketKey         TLSSessionTicketKey `json:"session-ticket-key" yaml:"session-ticket-key" toml:"session-ticket-key"`
 	InsecureSkipVerify       bool                `json:"insecure-skip-verify" yaml:"insecure-skip-verify" toml:"insecure-skip-verify"`
 	CACertificatesFile       []string            `json:"ca-certificates" yaml:"ca-certificates" toml:"ca-certificates"`
-	CACertificatesData       string              `json:"ca-certificates-data" yaml:"ca-certificates-data" toml:"ca-certificates-data`
-	ServerName               string              `json:"server-name" yaml:"server-name" toml:"server-name`
-	ClientAuth               TLSClientAuthType   `json:"client-auth" yaml:"client-auth" toml:"client-auth`
+	CACertificatesData       string              `json:"ca-certificates-data" yaml:"ca-certificates-data" toml:"ca-certificates-data"`
+	ServerName               string              `json:"server-name" yaml:"server-name" toml:"server-name"`
+	ClientAuth               TLSClientAuthType   `json:"client-auth" yaml:"client-auth" toml:"client-auth"`
 }
 
 func (t TLSConfig) ToGoTLSConfig() (*tls.Config, error) {
