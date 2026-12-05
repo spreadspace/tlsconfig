@@ -2,6 +2,7 @@ package tlsconfig
 
 import (
 	"crypto/ed25519"
+	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
@@ -87,5 +88,49 @@ func TestCACertificates(t *testing.T) {
 		if _, err := ca.Verify(x509.VerifyOptions{Roots: goCfg.ClientCAs, KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth}}); err != nil {
 			t.Errorf("%s is not part of ClientCAs: %v", ca.Subject.CommonName, err)
 		}
+	}
+}
+
+var testCurves = []struct {
+	id    tls.CurveID
+	names []string
+}{
+	{tls.CurveP256, []string{"secp256r1", "prime256v1", "SECP256R1"}},
+	{tls.CurveP384, []string{"secp384r1", "prime384v1"}},
+	{tls.CurveP521, []string{"secp521r1", "prime521v1"}},
+	{tls.X25519, []string{"x25519", "X25519"}},
+	{tls.X25519MLKEM768, []string{"X25519MLKEM768", "x25519mlkem768"}},
+}
+
+func TestTLSCurve(t *testing.T) {
+	for _, tc := range testCurves {
+		for _, name := range tc.names {
+			var c TLSCurve
+			if err := c.FromString(name); err != nil {
+				t.Errorf("FromString(%q): %v", name, err)
+				continue
+			}
+			if tls.CurveID(c) != tc.id {
+				t.Errorf("FromString(%q) = %v, want %v", name, tls.CurveID(c), tc.id)
+			}
+		}
+
+		// what String() and MarshalText() return must be accepted by UnmarshalText()
+		text, err := TLSCurve(tc.id).MarshalText()
+		if err != nil {
+			t.Errorf("MarshalText(%v): %v", tc.id, err)
+			continue
+		}
+		var c TLSCurve
+		if err := c.UnmarshalText(text); err != nil {
+			t.Errorf("UnmarshalText(%q): %v", text, err)
+		} else if tls.CurveID(c) != tc.id {
+			t.Errorf("UnmarshalText(%q) = %v, want %v", text, tls.CurveID(c), tc.id)
+		}
+	}
+
+	var c TLSCurve
+	if err := c.FromString("secp192r1"); err == nil {
+		t.Errorf("FromString(\"secp192r1\") succeeded, want error")
 	}
 }

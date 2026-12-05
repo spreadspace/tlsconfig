@@ -238,7 +238,7 @@ func (c *TLSCurve) FromString(str string) (err error) {
 		*c = TLSCurve(tls.CurveP521)
 	case "x25519":
 		*c = TLSCurve(tls.X25519)
-	case "X25519MLKEM768":
+	case "x25519mlkem768":
 		*c = TLSCurve(tls.X25519MLKEM768)
 	default:
 		return fmt.Errorf("invalid tls ecdh curve: '%s'", str)
