@@ -291,8 +291,10 @@ func TestCertificates(t *testing.T) {
 	keyFile := writeTestFile(t, "key.pem", server.keyPEM)
 
 	for name, cfg := range map[string]TLSConfig{
-		"files": {CertFile: certFile, KeyFile: keyFile},
-		"data":  {CertData: server.certPEM, KeyData: server.keyPEM},
+		"files":                 {CertFile: certFile, KeyFile: keyFile},
+		"data":                  {CertData: server.certPEM, KeyData: server.keyPEM},
+		"certificate file, key": {CertFile: certFile, KeyData: server.keyPEM},
+		"certificate, key file": {CertData: server.certPEM, KeyFile: keyFile},
 	} {
 		goCfg, err := cfg.ToGoTLSConfig()
 		if err != nil {
@@ -311,11 +313,17 @@ func TestCertificates(t *testing.T) {
 	}{
 		{"certificate and certificate-data", TLSConfig{CertFile: certFile, CertData: server.certPEM, KeyFile: keyFile}, "mutually exclusive"},
 		{"key and key-data", TLSConfig{CertFile: certFile, KeyFile: keyFile, KeyData: server.keyPEM}, "mutually exclusive"},
-		{"missing certificate file", TLSConfig{CertFile: certFile + ".missing", KeyFile: keyFile}, "failed to load certificate"},
-		{"missing key file", TLSConfig{CertFile: certFile, KeyFile: keyFile + ".missing"}, "failed to load certificate"},
-		{"key does not match", TLSConfig{CertData: server.certPEM, KeyData: other.keyPEM}, "failed to load certificate-data"},
-		{"certificate is not PEM", TLSConfig{CertData: "garbage", KeyData: server.keyPEM}, "failed to load certificate-data"},
-		{"key is not PEM", TLSConfig{CertData: server.certPEM, KeyData: "garbage"}, "failed to load certificate-data"},
+		{"certificate without key", TLSConfig{CertFile: certFile}, "certificate-key or certificate-key-data must be set"},
+		{"certificate-data without key", TLSConfig{CertData: server.certPEM}, "certificate-key or certificate-key-data must be set"},
+		{"key without certificate", TLSConfig{KeyFile: keyFile}, "certificate or certificate-data must be set"},
+		{"key-data without certificate", TLSConfig{KeyData: server.keyPEM}, "certificate or certificate-data must be set"},
+		{"missing certificate file", TLSConfig{CertFile: certFile + ".missing", KeyFile: keyFile}, "failed to read certificate:"},
+		{"missing key file", TLSConfig{CertFile: certFile, KeyFile: keyFile + ".missing"}, "failed to read certificate-key:"},
+		{"missing key file with certificate-data", TLSConfig{CertData: server.certPEM, KeyFile: keyFile + ".missing"}, "failed to read certificate-key:"},
+		{"key does not match", TLSConfig{CertData: server.certPEM, KeyData: other.keyPEM}, "failed to load certificate and key"},
+		{"key file does not match", TLSConfig{CertFile: certFile, KeyData: other.keyPEM}, "failed to load certificate and key"},
+		{"certificate is not PEM", TLSConfig{CertData: "garbage", KeyData: server.keyPEM}, "failed to load certificate and key"},
+		{"key is not PEM", TLSConfig{CertData: server.certPEM, KeyData: "garbage"}, "failed to load certificate and key"},
 	} {
 		_, err := tc.cfg.ToGoTLSConfig()
 		if err == nil || !strings.Contains(err.Error(), tc.wantErr) {

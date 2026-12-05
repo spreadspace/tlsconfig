@@ -361,6 +361,40 @@ type TLSConfig struct {
 	ClientAuth               TLSClientAuthType   `json:"client-auth" yaml:"client-auth" toml:"client-auth"`
 }
 
+// loadCertificate loads the certificate and its key. Each of them can either be read from a file
+// or be given directly, in any combination. It returns nil if neither of them is configured and an
+// error if only one of them is.
+func (t TLSConfig) loadCertificate() (*tls.Certificate, error) {
+	hasCert := t.CertFile != "" || t.CertData != ""
+	hasKey := t.KeyFile != "" || t.KeyData != ""
+	switch {
+	case !hasCert && !hasKey:
+		return nil, nil
+	case !hasKey:
+		return nil, fmt.Errorf("certificate-key or certificate-key-data must be set if certificate or certificate-data is")
+	case !hasCert:
+		return nil, fmt.Errorf("certificate or certificate-data must be set if certificate-key or certificate-key-data is")
+	}
+
+	certPEM, keyPEM := []byte(t.CertData), []byte(t.KeyData)
+	var err error
+	if t.CertFile != "" {
+		if certPEM, err = os.ReadFile(t.CertFile); err != nil {
+			return nil, fmt.Errorf("failed to read certificate: %w", err)
+		}
+	}
+	if t.KeyFile != "" {
+		if keyPEM, err = os.ReadFile(t.KeyFile); err != nil {
+			return nil, fmt.Errorf("failed to read certificate-key: %w", err)
+		}
+	}
+	cert, err := tls.X509KeyPair(certPEM, keyPEM)
+	if err != nil {
+		return nil, fmt.Errorf("failed to load certificate and key: %w", err)
+	}
+	return &cert, nil
+}
+
 func (t TLSConfig) ToGoTLSConfig() (*tls.Config, error) {
 	if t.CertFile != "" && t.CertData != "" {
 		return nil, fmt.Errorf("certificate and certificate-data are mutually exclusive")
@@ -370,19 +404,12 @@ func (t TLSConfig) ToGoTLSConfig() (*tls.Config, error) {
 	}
 
 	cfg := &tls.Config{}
-	if t.CertFile != "" && t.KeyFile != "" {
-		cert, err := tls.LoadX509KeyPair(t.CertFile, t.KeyFile)
-		if err != nil {
-			return nil, fmt.Errorf("failed to load certificate and or key: %w", err)
-		}
-		cfg.Certificates = []tls.Certificate{cert}
+	cert, err := t.loadCertificate()
+	if err != nil {
+		return nil, err
 	}
-	if t.CertData != "" && t.KeyData != "" {
-		cert, err := tls.X509KeyPair([]byte(t.CertData), []byte(t.KeyData))
-		if err != nil {
-			return nil, fmt.Errorf("failed to load certificate-data and or key-data: %w", err)
-		}
-		cfg.Certificates = []tls.Certificate{cert}
+	if cert != nil {
+		cfg.Certificates = []tls.Certificate{*cert}
 	}
 
 	cfg.MinVersion = uint16(t.MinVersion)
