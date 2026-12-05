@@ -267,7 +267,7 @@ func (stk TLSSessionTicketKey) String() string {
 func (stk *TLSSessionTicketKey) FromString(str string) error {
 	key, err := hex.DecodeString(str)
 	if err != nil {
-		return fmt.Errorf("invalid tls session ticket key: %v", err)
+		return fmt.Errorf("invalid tls session ticket key: %w", err)
 	}
 	if len(key) != len(stk) {
 		return fmt.Errorf("invalid tls session ticket key length: got %d bytes, expected %d bytes", len(key), len(stk))
@@ -365,14 +365,14 @@ func (t TLSConfig) ToGoTLSConfig() (*tls.Config, error) {
 	if t.CertFile != "" && t.KeyFile != "" {
 		cert, err := tls.LoadX509KeyPair(t.CertFile, t.KeyFile)
 		if err != nil {
-			return nil, fmt.Errorf("failed to load certificate and or key: %s", err)
+			return nil, fmt.Errorf("failed to load certificate and or key: %w", err)
 		}
 		cfg.Certificates = []tls.Certificate{cert}
 	}
 	if t.CertData != "" && t.KeyData != "" {
 		cert, err := tls.X509KeyPair([]byte(t.CertData), []byte(t.KeyData))
 		if err != nil {
-			return nil, fmt.Errorf("failed to load certificate-data and or key-data: %s", err)
+			return nil, fmt.Errorf("failed to load certificate-data and or key-data: %w", err)
 		}
 		cfg.Certificates = []tls.Certificate{cert}
 	}
@@ -404,7 +404,7 @@ func (t TLSConfig) ToGoTLSConfig() (*tls.Config, error) {
 	for _, cert := range t.CACertificatesFile {
 		pemData, err := os.ReadFile(cert)
 		if err != nil {
-			return nil, fmt.Errorf("failed to load ca-certificate: %v", err)
+			return nil, fmt.Errorf("failed to load ca-certificate: %w", err)
 		}
 
 		ok := cfg.RootCAs.AppendCertsFromPEM(pemData)

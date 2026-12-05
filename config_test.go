@@ -8,9 +8,12 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"io"
+	"io/fs"
 	"math/big"
 	"net"
 	"os"
@@ -509,5 +512,27 @@ func TestSessionTickets(t *testing.T) {
 				t.Errorf("%s: DidResume = %v, want %v", name, state.DidResume, tc.wantResumed)
 			}
 		}
+	}
+}
+
+func TestErrorsAreWrapped(t *testing.T) {
+	server := newTestCert(t, "server.example.com", nil, false)
+	keyFile := writeTestFile(t, "key.pem", server.keyPEM)
+	missing := filepath.Join(t.TempDir(), "missing.pem")
+
+	for name, cfg := range map[string]TLSConfig{
+		"certificate":     {CertFile: missing, KeyFile: keyFile},
+		"ca-certificates": {CACertificatesFile: []string{missing}},
+	} {
+		_, err := cfg.ToGoTLSConfig()
+		if !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("%s: ToGoTLSConfig() = %v, want an error wrapping fs.ErrNotExist", name, err)
+		}
+	}
+
+	var key TLSSessionTicketKey
+	var invalidByte hex.InvalidByteError
+	if err := key.FromString("zz"); !errors.As(err, &invalidByte) {
+		t.Errorf("FromString(\"zz\") = %v, want an error wrapping hex.InvalidByteError", err)
 	}
 }
