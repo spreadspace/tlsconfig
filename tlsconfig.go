@@ -218,6 +218,10 @@ func (c TLSCurve) String() string {
 		return "x25519"
 	case tls.X25519MLKEM768:
 		return "X25519MLKEM768"
+	case tls.SecP256r1MLKEM768:
+		return "SecP256r1MLKEM768"
+	case tls.SecP384r1MLKEM1024:
+		return "SecP384r1MLKEM1024"
 	}
 	return "unknown tls ecdh curve"
 }
@@ -240,6 +244,10 @@ func (c *TLSCurve) FromString(str string) (err error) {
 		*c = TLSCurve(tls.X25519)
 	case "x25519mlkem768":
 		*c = TLSCurve(tls.X25519MLKEM768)
+	case "secp256r1mlkem768":
+		*c = TLSCurve(tls.SecP256r1MLKEM768)
+	case "secp384r1mlkem1024":
+		*c = TLSCurve(tls.SecP384r1MLKEM1024)
 	default:
 		return fmt.Errorf("invalid tls ecdh curve: '%s'", str)
 	}

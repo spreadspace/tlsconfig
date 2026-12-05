@@ -100,6 +100,8 @@ var testCurves = []struct {
 	{tls.CurveP521, []string{"secp521r1", "prime521v1"}},
 	{tls.X25519, []string{"x25519", "X25519"}},
 	{tls.X25519MLKEM768, []string{"X25519MLKEM768", "x25519mlkem768"}},
+	{tls.SecP256r1MLKEM768, []string{"SecP256r1MLKEM768", "secp256r1mlkem768"}},
+	{tls.SecP384r1MLKEM1024, []string{"SecP384r1MLKEM1024", "secp384r1mlkem1024"}},
 }
 
 func TestTLSCurve(t *testing.T) {
